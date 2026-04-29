@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Nouveau Bâtiment — ThermoCalc{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{{ url_for('index') }}">Bâtiments</a>
+  <span class="breadcrumb-sep">›</span>
+  <span>Nouveau bâtiment</span>
+</div>
+
+<div class="page-header">
+  <h1>Nouveau Bâtiment</h1>
+  <p>Renseignez les informations générales du bâtiment</p>
+</div>
+
+<form method="POST">
+  <div class="grid-2">
+    <!-- Colonne gauche -->
+    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+      <div class="card">
+        <div class="card-title">Identification</div>
+        <div class="form-group">
+          <label>Code Bâtiment *</label>
+          <input type="text" name="codeBatiment" required placeholder="Ex: BAT-2024-001">
+        </div>
+        <div class="form-group">
+          <label>Type de Bâtiment *</label>
+          <select name="typeBatiment" required>
+            <option value="">Sélectionner…</option>
+            {% for t in ['Logement individuel','Immeuble résidentiel','École','Hôpital','Bureau','Commerce','Entrepôt','Hôtel','ERP'] %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Adresse *</label>
+          <input type="text" name="adresseBatiment" required placeholder="Rue, Ville, Code postal">
+        </div>
+        <div class="form-group">
+          <label>Coordonnées GPS</label>
+          <input type="text" name="coordonneesGeographiques" placeholder="Ex: 48.8566, 2.3522">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Énergie & Zone</div>
+        <div class="form-group">
+          <label>Zone Climatique *</label>
+          <select name="zone_id" required>
+            <option value="">Sélectionner…</option>
+            {% for z in zones %}
+            <option value="{{ z.id }}">{{ z.nomZoneClimatique }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Source d'Énergie *</label>
+          <select name="source_id" required>
+            <option value="">Sélectionner…</option>
+            {% for s in sources %}
+            <option value="{{ s.id }}">{{ s.nomSource }} — {{ s.caracteristiques }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonne droite -->
+    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+      <div class="card">
+        <div class="card-title">Dimensions</div>
+        <div class="form-group">
+          <label>Surface (m²) *</label>
+          <input type="number" name="surface" required min="1" step="0.01" placeholder="Ex: 250">
+        </div>
+        <div class="form-group">
+          <label>Volume (m³) *</label>
+          <input type="number" name="volume" required min="1" step="0.01" placeholder="Ex: 750">
+        </div>
+        <div class="form-group">
+          <label>Nombre de Niveaux *</label>
+          <input type="number" name="nombreNiveaux" required min="1" value="1">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Construction</div>
+        <div class="form-group">
+          <label>Année de Construction</label>
+          <input type="number" name="anneeConstruction" min="1800" max="2026" placeholder="Ex: 1995">
+        </div>
+        <div class="form-group">
+          <label>Nombre d'Occupants</label>
+          <input type="number" name="nombreOccupants" min="0" value="0">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:1rem; margin-top:2rem;">
+    <button type="submit" class="btn btn-primary">Créer le bâtiment →</button>
+    <a href="{{ url_for('index') }}" class="btn btn-outline">Annuler</a>
+  </div>
+</form>
+{% endblock %}

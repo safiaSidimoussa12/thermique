@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% block title %}{{ batiment.codeBatiment }} — ThermoCalc{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{{ url_for('index') }}">Bâtiments</a>
+  <span class="breadcrumb-sep">›</span>
+  <span>{{ batiment.codeBatiment }}</span>
+</div>
+
+<!-- Header bâtiment -->
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:2rem; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <div style="font-family:'Space Mono',monospace; font-size:.75rem; color:var(--accent); margin-bottom:.3rem;">
+      {{ batiment.codeBatiment }}
+    </div>
+    <h1 style="font-size:1.8rem; font-weight:800;">{{ batiment.typeBatiment }}</h1>
+    <p style="color:var(--text2); margin-top:.3rem;">{{ batiment.adresseBatiment }}</p>
+  </div>
+  <div style="display:flex; gap:.6rem; flex-wrap:wrap;">
+    <form method="POST" action="{{ url_for('delete_batiment', id=batiment.id) }}"
+          onsubmit="return confirm('Supprimer ce bâtiment ?')">
+      <button class="btn btn-danger">🗑 Supprimer</button>
+    </form>
+  </div>
+</div>
+
+<!-- Résultats DPE -->
+<div class="card" style="margin-bottom:2rem; border-color:rgba(232,197,71,.25);">
+  <div class="card-title">⚡ Résultats — Déperditions Thermiques</div>
+  <div class="grid-4" style="margin-bottom:1.5rem;">
+    <div class="stat-box">
+      <div class="stat-label">Déperdition Totale</div>
+      <div class="stat-value" style="color:var(--accent);">{{ result.total }}</div>
+      <div class="stat-unit">W/K</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Consommation</div>
+      <div class="stat-value" style="color:var(--accent2);">{{ result.consommation }}</div>
+      <div class="stat-unit">kWh/m²/an</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Surface</div>
+      <div class="stat-value">{{ batiment.surface }}</div>
+      <div class="stat-unit">m²</div>
+    </div>
+    <div class="stat-box" style="display:flex; align-items:center; justify-content:center; flex-direction:column; gap:.5rem;">
+      <div class="stat-label">Classe Énergétique</div>
+      <div class="cls-badge cls-{{ result.classe }}" style="width:54px;height:54px;font-size:1.5rem; border-radius:10px;">
+        {{ result.classe }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Breakdown bars -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem;">
+    {% for label, val, color in [
+      ('Murs', result.dep_murs, '#4ecdc4'),
+      ('Planchers', result.dep_planchers, '#a8e063'),
+      ('Ouvrants', result.dep_ouvrants, '#f7971e'),
+      ('Toitures', result.dep_toitures, '#e05555')
+    ] %}
+    {% set pct = ((val / result.total * 100) if result.total > 0 else 0)|round(1) %}
+    <div style="background:var(--bg3); border-radius:8px; padding:.9rem; border:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; margin-bottom:.5rem;">
+        <span style="font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--text2);">{{ label }}</span>
+        <span style="font-family:'Space Mono',monospace; font-size:.82rem; color:{{ color }};">{{ val }} W/K</span>
+      </div>
+      <div style="background:var(--border); border-radius:4px; height:6px;">
+        <div style="background:{{ color }}; width:{{ pct }}%; height:100%; border-radius:4px; transition:width .6s;"></div>
+      </div>
+      <div style="font-size:.65rem; color:var(--text2); margin-top:.3rem;">{{ pct }}%</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- DPE Gauge -->
+  <div class="dpe-bar">
+    <div style="font-size:.7rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text2); margin-bottom:.8rem;">Échelle DPE</div>
+    {% set classes = [('A','≤70 kWh','#1a9a5c'), ('B','71–110','#4db848'),
+                      ('C','111–180','#a8c832'), ('D','181–250','#f5d800'),
+                      ('E','251–330','#f09000'), ('F','331–420','#e05000'),
+                      ('G','>420','#c8001a')] %}
+    {% for letter, rng, color in classes %}
+    {% set widths = {'A':7,'B':10,'C':14,'D':17,'E':18,'F':18,'G':20} %}
+    <div class="dpe-row">
+      <div class="dpe-letter" style="background:{{ color }};">{{ letter }}</div>
+      <div style="flex:1; position:relative;">
+        <div class="dpe-bar-fill" style="background:{{ color }}; width:{{ widths[letter] }}%; min-width:40px;">
+          {{ rng }}
+        </div>
+        {% if result.classe == letter %}
+        <div class="dpe-active-marker"></div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Info bâtiment -->
+<div class="card" style="margin-bottom:2rem;">
+  <div class="card-title">Informations Générales</div>
+  <div class="grid-3">
+    {% for label, val in [
+      ('Zone Climatique', batiment.zone.nomZoneClimatique if batiment.zone else '—'),
+      ('Source d\'Énergie', batiment.source.nomSource if batiment.source else '—'),
+      ('Volume', batiment.volume ~ ' m³'),
+      ('Niveaux', batiment.nombreNiveaux),
+      ('Occupants', batiment.nombreOccupants),
+      ('Année Construction', batiment.anneeConstruction),
+    ] %}
+    <div>
+      <div style="font-size:.7rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text2); margin-bottom:.25rem;">{{ label }}</div>
+      <div style="font-family:'Space Mono',monospace; font-size:.88rem;">{{ val }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ── Éléments ── -->
+<!-- Murs -->
+<div class="card" style="margin-bottom:1.5rem;">
+  <div class="section-header">
+    <div class="section-title">
+      🧱 Murs <span class="count-badge">{{ batiment.murs|length }}</span>
+    </div>
+    <a href="{{ url_for('add_mur', id=batiment.id) }}" class="btn btn-sm btn-teal">+ Ajouter</a>
+  </div>
+  {% if batiment.murs %}
+  <table>
+    <thead>
+      <tr><th>N°</th><th>Type</th><th>L × H (m)</th><th>Surface</th><th>K</th><th>État</th><th>Déperdition</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for m in batiment.murs %}
+      <tr>
+        <td>{{ m.numeroMur }}</td>
+        <td style="font-family:'Syne',sans-serif; font-size:.82rem; color:var(--text2);">{{ m.typeMur }}</td>
+        <td>{{ m.longueurMur }} × {{ m.hauteurMur }}</td>
+        <td>{{ (m.longueurMur * m.hauteurMur)|round(2) }} m²</td>
+        <td style="color:var(--accent2);">{{ m.kMur }}</td>
+        <td>{{ m.etatMur }}</td>
+        <td style="color:var(--accent); font-weight:700;">{{ m.calculerDeperditionMur()|round(2) }} W/K</td>
+        <td>
+          <form method="POST" action="{{ url_for('delete_mur', id=m.id) }}" onsubmit="return confirm('Supprimer ?')">
+            <button class="btn btn-danger" style="padding:.2rem .5rem;">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty">Aucun mur — <a href="{{ url_for('add_mur', id=batiment.id) }}" style="color:var(--accent);">en ajouter un</a></div>{% endif %}
+</div>
+
+<!-- Ouvrants -->
+<div class="card" style="margin-bottom:1.5rem;">
+  <div class="section-header">
+    <div class="section-title">
+      🪟 Ouvrants <span class="count-badge">{{ batiment.ouvrants|length }}</span>
+    </div>
+    <a href="{{ url_for('add_ouvrant', id=batiment.id) }}" class="btn btn-sm btn-teal">+ Ajouter</a>
+  </div>
+  {% if batiment.ouvrants %}
+  <table>
+    <thead>
+      <tr><th>N°</th><th>Type</th><th>Surface (m²)</th><th>K</th><th>État</th><th>Déperdition</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for o in batiment.ouvrants %}
+      <tr>
+        <td>{{ o.numeroOuvrant }}</td>
+        <td style="font-family:'Syne',sans-serif; font-size:.82rem; color:var(--text2);">{{ o.typeOuvrant }}</td>
+        <td>{{ o.surfaceOuvrant }}</td>
+        <td style="color:var(--accent2);">{{ o.kOuvrant }}</td>
+        <td>{{ o.etatOuvrant }}</td>
+        <td style="color:var(--accent); font-weight:700;">{{ o.calculerDeperditionOuvrant()|round(2) }} W/K</td>
+        <td>
+          <form method="POST" action="{{ url_for('delete_ouvrant', id=o.id) }}" onsubmit="return confirm('Supprimer ?')">
+            <button class="btn btn-danger" style="padding:.2rem .5rem;">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty">Aucun ouvrant — <a href="{{ url_for('add_ouvrant', id=batiment.id) }}" style="color:var(--accent);">en ajouter un</a></div>{% endif %}
+</div>
+
+<!-- Planchers -->
+<div class="card" style="margin-bottom:1.5rem;">
+  <div class="section-header">
+    <div class="section-title">
+      🏠 Planchers <span class="count-badge">{{ batiment.planchers|length }}</span>
+    </div>
+    <a href="{{ url_for('add_plancher', id=batiment.id) }}" class="btn btn-sm btn-teal">+ Ajouter</a>
+  </div>
+  {% if batiment.planchers %}
+  <table>
+    <thead>
+      <tr><th>N°</th><th>Type</th><th>Surface (m²)</th><th>K</th><th>État</th><th>Déperdition</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for p in batiment.planchers %}
+      <tr>
+        <td>{{ p.numeroPlancher }}</td>
+        <td style="font-family:'Syne',sans-serif; font-size:.82rem; color:var(--text2);">{{ p.typePlancher }}</td>
+        <td>{{ p.surfacePlancher }}</td>
+        <td style="color:var(--accent2);">{{ p.kPlancher }}</td>
+        <td>{{ p.etatPlancher }}</td>
+        <td style="color:var(--accent); font-weight:700;">{{ p.calculerDeperditionPlancher()|round(2) }} W/K</td>
+        <td>
+          <form method="POST" action="{{ url_for('delete_plancher', id=p.id) }}" onsubmit="return confirm('Supprimer ?')">
+            <button class="btn btn-danger" style="padding:.2rem .5rem;">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty">Aucun plancher — <a href="{{ url_for('add_plancher', id=batiment.id) }}" style="color:var(--accent);">en ajouter un</a></div>{% endif %}
+</div>
+
+<!-- Toitures -->
+<div class="card" style="margin-bottom:2rem;">
+  <div class="section-header">
+    <div class="section-title">
+      🏚 Toitures <span class="count-badge">{{ batiment.toitures|length }}</span>
+    </div>
+    <a href="{{ url_for('add_toiture', id=batiment.id) }}" class="btn btn-sm btn-teal">+ Ajouter</a>
+  </div>
+  {% if batiment.toitures %}
+  <table>
+    <thead>
+      <tr><th>N°</th><th>Type</th><th>Surface (m²)</th><th>K</th><th>État</th><th>Déperdition</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for t in batiment.toitures %}
+      <tr>
+        <td>{{ t.numeroToiture }}</td>
+        <td style="font-family:'Syne',sans-serif; font-size:.82rem; color:var(--text2);">{{ t.typeToiture }}</td>
+        <td>{{ t.surfaceToit }}</td>
+        <td style="color:var(--accent2);">{{ t.kToiture }}</td>
+        <td>{{ t.etatToiture }}</td>
+        <td style="color:var(--accent); font-weight:700;">{{ t.calculerDeperditionToiture()|round(2) }} W/K</td>
+        <td>
+          <form method="POST" action="{{ url_for('delete_toiture', id=t.id) }}" onsubmit="return confirm('Supprimer ?')">
+            <button class="btn btn-danger" style="padding:.2rem .5rem;">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty">Aucune toiture — <a href="{{ url_for('add_toiture', id=batiment.id) }}" style="color:var(--accent);">en ajouter une</a></div>{% endif %}
+</div>
+{% endblock %}

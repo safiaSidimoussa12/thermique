@@ -1,0 +1,6 @@
+# Contenu du .gitignore
+__pycache__/
+*.pyc
+instance/
+venv/
+*.db

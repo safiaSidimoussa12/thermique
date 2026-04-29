@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Bâtiments — ThermoCalc{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Bâtiments enregistrés</h1>
+
+</div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+  <span style="color:var(--text2); font-size:.85rem;">
+    {{ batiments|length }} bâtiment{{ 's' if batiments|length != 1 }}
+  </span>
+  <a href="{{ url_for('new_batiment') }}" class="btn btn-primary">
+    + Nouveau bâtiment
+  </a>
+</div>
+
+{% if batiments %}
+<div class="grid-3">
+  {% for b in batiments %}
+  {% set r = b.calculerDeperdition() %}
+  <a class="bat-card" href="{{ url_for('batiment_detail', id=b.id) }}">
+    <div>
+      <div class="bat-code">{{ b.codeBatiment }}</div>
+      <div class="bat-name" style="margin-top:.3rem;">{{ b.typeBatiment }}</div>
+      <div class="bat-meta" style="margin-top:.3rem;">{{ b.adresseBatiment }}</div>
+    </div>
+    <div style="display:flex; gap:.8rem; flex-wrap:wrap;">
+      <div style="font-size:.72rem; color:var(--text2);">
+        <span style="font-family:'Space Mono',monospace; color:var(--text);">{{ b.surface }}</span> m²
+      </div>
+      <div style="font-size:.72rem; color:var(--text2);">
+        <span style="font-family:'Space Mono',monospace; color:var(--text);">{{ b.nombreNiveaux }}</span> niveaux
+      </div>
+      <div style="font-size:.72rem; color:var(--text2);">
+        <span style="font-family:'Space Mono',monospace; color:var(--text);">{{ b.anneeConstruction }}</span>
+      </div>
+    </div>
+    <div class="bat-footer">
+      <div>
+        <div style="font-size:.7rem; color:var(--text2); margin-bottom:.25rem;">Consommation</div>
+        <div style="font-family:'Space Mono',monospace; font-size:.95rem;">
+          {{ r.consommation }} <span style="font-size:.65rem; color:var(--text2);">kWh/m²/an</span>
+        </div>
+      </div>
+      <div class="cls-badge cls-{{ r.classe }}">{{ r.classe }}</div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty">
+    <div style="font-size:2.5rem; margin-bottom:1rem;">🏗</div>
+    <div style="font-size:1rem; font-weight:700; margin-bottom:.5rem;">Aucun bâtiment</div>
+    <div style="margin-bottom:1.5rem;">Commencez par créer votre premier bâtiment.</div>
+    <a href="{{ url_for('new_batiment') }}" class="btn btn-primary">Créer un bâtiment</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Info box -->
+<div class="card" style="margin-top:2.5rem;">
+  <div class="card-title">Classification DPE</div>
+  <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:.5rem; text-align:center;">
+    {% for cls, label, range in [
+    ('A','≤70','Énergie +'), ('B','71–110','Très bon'),
+    ('C','111–180','Moyen'), ('D','181–250','Standard'),
+    ('E','251–330','Énergivore'), ('F','331–420','Passoire'),
+    ('G','>420','Extrême')
+    ] %}
+    <div>
+      <div class="cls-badge cls-{{ cls }}" style="margin:0 auto .4rem;">{{ cls }}</div>
+      <div style="font-size:.65rem; color:var(--text2); font-family:'Space Mono',monospace;">{{ range }}</div>
+      <div style="font-size:.6rem; color:var(--text2); margin-top:.15rem;">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

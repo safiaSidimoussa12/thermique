@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — ThermoCalc{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{{ url_for('index') }}">Bâtiments</a>
+  <span class="breadcrumb-sep">›</span>
+  <a href="{{ url_for('batiment_detail', id=batiment.id) }}">{{ batiment.codeBatiment }}</a>
+  <span class="breadcrumb-sep">›</span>
+  <span>{{ title }}</span>
+</div>
+
+<div class="page-header">
+  <h1>{{ title }}</h1>
+  <p>Bâtiment : {{ batiment.typeBatiment }} — {{ batiment.adresseBatiment }}</p>
+</div>
+
+<div style="max-width:600px;">
+  <form method="POST">
+    <div class="card">
+      <div class="card-title">
+        {% if element == 'mur' %}🧱 Mur
+        {% elif element == 'ouvrant' %}🪟 Ouvrant
+        {% elif element == 'plancher' %}🏠 Plancher
+        {% else %}🏚 Toiture{% endif %}
+      </div>
+
+      <!-- Numéro -->
+      <div class="form-group">
+        <label>
+          {% if element == 'mur' %}Numéro Mur
+          {% elif element == 'ouvrant' %}Numéro Ouvrant
+          {% elif element == 'plancher' %}Numéro Plancher
+          {% else %}Numéro Toiture{% endif %} *
+        </label>
+        <input type="text" name="
+          {%- if element=='mur' %}numeroMur
+          {%- elif element=='ouvrant' %}numeroOuvrant
+          {%- elif element=='plancher' %}numeroPlancher
+          {%- else %}numeroToiture{%- endif %}"
+          required placeholder="Ex: MUR-01, OUV-02…">
+      </div>
+
+      <!-- Type (dropdown with k auto-fill) -->
+      <div class="form-group">
+        <label>Type {% if element == 'mur' %}de Mur{% elif element == 'ouvrant' %}d'Ouvrant{% elif element == 'plancher' %}de Plancher{% else %}de Toiture{% endif %} *</label>
+        <select name="
+          {%- if element=='mur' %}typeMur
+          {%- elif element=='ouvrant' %}typeOuvrant
+          {%- elif element=='plancher' %}typePlancher
+          {%- else %}typeToiture{%- endif %}"
+          id="typeSelect" required onchange="updateK(this)">
+          <option value="">Sélectionner…</option>
+          {% for nom, k in types.items() %}
+          <option value="{{ nom }}" data-k="{{ k }}">{{ nom }} (K={{ k }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Surface / Dimensions -->
+      {% if element == 'mur' %}
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Longueur (m) *</label>
+          <input type="number" name="longueurMur" required min="0.01" step="0.01" placeholder="Ex: 5.0" onchange="calcSurface()">
+        </div>
+        <div class="form-group">
+          <label>Hauteur (m) *</label>
+          <input type="number" name="hauteurMur" required min="0.01" step="0.01" placeholder="Ex: 2.8" onchange="calcSurface()">
+        </div>
+      </div>
+      <div class="stat-box" style="margin-bottom:1.2rem;">
+        <div class="stat-label">Surface calculée</div>
+        <div class="stat-value" id="surfaceCalc" style="font-size:1.2rem;">—</div>
+        <div class="stat-unit">m²</div>
+      </div>
+      {% elif element == 'ouvrant' %}
+      <div class="form-group">
+        <label>Surface Ouvrant (m²) *</label>
+        <input type="number" name="surfaceOuvrant" required min="0.01" step="0.01" placeholder="Ex: 1.5">
+      </div>
+      {% elif element == 'plancher' %}
+      <div class="form-group">
+        <label>Surface Plancher (m²) *</label>
+        <input type="number" name="surfacePlancher" required min="0.01" step="0.01" placeholder="Ex: 80">
+      </div>
+      {% else %}
+      <div class="form-group">
+        <label>Surface Toiture (m²) *</label>
+        <input type="number" name="surfaceToit" required min="0.01" step="0.01" placeholder="Ex: 120">
+      </div>
+      {% endif %}
+
+      <!-- Coefficient K (readonly) -->
+      <div class="form-group">
+        <label>Coefficient K (W/m²·K) — auto</label>
+        <input type="number" id="kDisplay" name="
+          {%- if element=='mur' %}kMur
+          {%- elif element=='ouvrant' %}kOuvrant
+          {%- elif element=='plancher' %}kPlancher
+          {%- else %}kToiture{%- endif %}"
+          step="0.01" placeholder="Sélectionner un type…"
+          style="color:var(--accent2); font-family:'Space Mono',monospace;" readonly>
+      </div>
+
+      <!-- État -->
+      <div class="form-group">
+        <label>État *</label>
+        <select name="
+          {%- if element=='mur' %}etatMur
+          {%- elif element=='ouvrant' %}etatOuvrant
+          {%- elif element=='plancher' %}etatPlancher
+          {%- else %}etatToiture{%- endif %}" required>
+          <option value="">Sélectionner…</option>
+          {% for e in ['Bon état','État moyen','Dégradé','Rénové récemment','À rénover'] %}
+          <option value="{{ e }}">{{ e }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:1rem; margin-top:1.5rem;">
+      <button type="submit" class="btn btn-primary">Enregistrer →</button>
+      <a href="{{ url_for('batiment_detail', id=batiment.id) }}" class="btn btn-outline">Annuler</a>
+    </div>
+  </form>
+</div>
+
+<script>
+function updateK(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  const k = opt.getAttribute('data-k');
+  document.getElementById('kDisplay').value = k || '';
+}
+function calcSurface() {
+  const l = parseFloat(document.querySelector('[name=longueurMur]')?.value) || 0;
+  const h = parseFloat(document.querySelector('[name=hauteurMur]')?.value) || 0;
+  const el = document.getElementById('surfaceCalc');
+  if (el) el.textContent = l && h ? (l * h).toFixed(2) + ' m²' : '—';
+}
+</script>
+{% endblock %}
