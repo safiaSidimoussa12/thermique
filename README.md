@@ -116,10 +116,4 @@ thermique/
 
 ---
 
-## Copies d'écran
 
-*(Voir dossier `screenshots/` ou lancer l'application)*
-
----
-
-*Département Informatique — TP SIA 2026*
