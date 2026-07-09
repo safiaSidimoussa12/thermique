@@ -1,5 +1,5 @@
 # ThermoCalc — Calcul de Déperditions Thermiques
-### TP SIA 2026 · M1-IL · Département Informatique
+
 
 ---
 
